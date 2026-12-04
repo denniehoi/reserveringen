@@ -5,12 +5,24 @@ import { friendlyError, supabase, useSetup } from "@/lib/data";
 import { hhmm, isoWeekday, localToDate, minutesOfDay, slots } from "@/lib/time";
 import { SOURCE_LABEL, STATUS_LABEL, type Reservation, type Source, type Status } from "@/lib/types";
 
+export interface Prefill {
+  party?: number;
+  lastName?: string;
+  firstName?: string;
+  phone?: string;
+  email?: string;
+  guestNote?: string;
+  serviceId?: string;
+  time?: string;
+}
+
 interface Props {
   day: string;
   reservation?: Reservation | null;
   dayReservations: Reservation[];
   initialTime?: string;
   initialTableId?: string;
+  prefill?: Prefill;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -21,6 +33,7 @@ export function ReservationDialog({
   dayReservations,
   initialTime,
   initialTableId,
+  prefill,
   onClose,
   onSaved,
 }: Props) {
@@ -30,15 +43,15 @@ export function ReservationDialog({
 
   const defaultArea = areas.find((a) => a.online) ?? areas[0];
   const [date, setDate] = useState(day);
-  const [time, setTime] = useState(reservation ? hhmm(reservation.starts_at, tz) : initialTime ?? "12:00");
-  const [party, setParty] = useState(reservation?.party_size ?? 2);
+  const [time, setTime] = useState(reservation ? hhmm(reservation.starts_at, tz) : prefill?.time ?? initialTime ?? "12:00");
+  const [party, setParty] = useState(reservation?.party_size ?? prefill?.party ?? 2);
   const [areaId, setAreaId] = useState(reservation?.area_id ?? defaultArea?.id ?? "");
-  const [serviceId, setServiceId] = useState(reservation?.service_id ?? "");
-  const [lastName, setLastName] = useState(reservation?.guest?.last_name ?? "");
-  const [firstName, setFirstName] = useState(reservation?.guest?.first_name ?? "");
-  const [phone, setPhone] = useState(reservation?.guest?.phone ?? "");
-  const [email, setEmail] = useState(reservation?.guest?.email ?? "");
-  const [guestNote, setGuestNote] = useState(reservation?.guest_note ?? "");
+  const [serviceId, setServiceId] = useState(reservation?.service_id ?? prefill?.serviceId ?? "");
+  const [lastName, setLastName] = useState(reservation?.guest?.last_name ?? prefill?.lastName ?? "");
+  const [firstName, setFirstName] = useState(reservation?.guest?.first_name ?? prefill?.firstName ?? "");
+  const [phone, setPhone] = useState(reservation?.guest?.phone ?? prefill?.phone ?? "");
+  const [email, setEmail] = useState(reservation?.guest?.email ?? prefill?.email ?? "");
+  const [guestNote, setGuestNote] = useState(reservation?.guest_note ?? prefill?.guestNote ?? "");
   const [internalNote, setInternalNote] = useState(reservation?.internal_note ?? "");
   const [source, setSource] = useState<Source>(reservation?.source ?? "telefoon");
   const [status, setStatus] = useState<Status>(reservation?.status ?? "bevestigd");

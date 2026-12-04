@@ -13,6 +13,7 @@ export interface Location {
   name: string;
   timezone: string;
   slot_minutes: number;
+  slug: string;
 }
 
 export interface Area {
@@ -30,6 +31,9 @@ export interface DiningTable {
   seats_min: number;
   seats_max: number;
   sort: number;
+  pos_x?: number | string | null;
+  pos_y?: number | string | null;
+  online?: boolean;
 }
 
 export interface Service {

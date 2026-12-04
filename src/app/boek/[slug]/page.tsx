@@ -169,10 +169,13 @@ export default function BookingPage() {
         <Step n={needsService ? 4 : 3} label="Hoe laat?">
           {!shownSlots && <p className="text-sm text-stone-500">Beschikbaarheid ophalen...</p>}
           {shownSlots && shownSlots.length === 0 && (
-            <p className="text-sm text-stone-600">
-              Op deze dag is helaas geen plek meer voor {party} personen. Probeer een andere dag
-              {loc.phone ? ` of bel ons op ${loc.phone}` : ""}.
-            </p>
+            <>
+              <p className="text-sm text-stone-600">
+                Op deze dag is helaas geen plek meer voor {party} personen. Probeer een andere dag
+                {loc.phone ? ` of bel ons op ${loc.phone}` : ""}.
+              </p>
+              <WaitlistForm slug={slug} day={day} party={party} serviceId={chosenService || null} />
+            </>
           )}
           {shownSlots && shownSlots.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -276,5 +279,52 @@ function Input(props: { label: string; value: string; onChange: (v: string) => v
         onChange={(e) => props.onChange(e.target.value)}
       />
     </label>
+  );
+}
+
+function WaitlistForm({ slug, day, party, serviceId }: { slug: string; day: string; party: number; serviceId: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ name: "", email: "", phone: "", note: "" });
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const { error: err } = await supabase.rpc("public_waitlist", {
+      p_slug: slug,
+      p_day: day,
+      p_party: party,
+      p_service: serviceId,
+      p_name: f.name,
+      p_email: f.email,
+      p_phone: f.phone,
+      p_note: f.note || null,
+    });
+    if (err) return setError(err.message);
+    setDone(true);
+  }
+
+  if (done)
+    return (
+      <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        Je staat op de wachtlijst. Komt er een plek vrij, dan nemen we contact met je op.
+      </p>
+    );
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm font-medium text-emerald-800 hover:underline">
+        Zet me op de wachtlijst voor deze dag
+      </button>
+    );
+  return (
+    <form onSubmit={submit} className="mt-3 grid gap-3 rounded-xl bg-white p-4 ring-1 ring-stone-200 sm:grid-cols-2">
+      <Input label="Naam" value={f.name} onChange={(v) => setF({ ...f, name: v })} required autoComplete="name" />
+      <Input label="Telefoonnummer" type="tel" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} required autoComplete="tel" />
+      <Input label="E-mailadres" type="email" value={f.email} onChange={(v) => setF({ ...f, email: v })} autoComplete="email" />
+      <Input label="Voorkeurstijd of opmerking" value={f.note} onChange={(v) => setF({ ...f, note: v })} />
+      <button className="rounded-lg bg-emerald-700 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:col-span-2">Op de wachtlijst</button>
+      {error && <p className="text-sm text-red-700 sm:col-span-2">{error}</p>}
+    </form>
   );
 }

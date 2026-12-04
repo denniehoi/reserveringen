@@ -55,7 +55,7 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     supabase
       .from("locations")
-      .select("id,name,timezone,slot_minutes")
+      .select("id,name,timezone,slot_minutes,slug")
       .order("name")
       .then(({ data }) => {
         setEmployeeState(readStore("medewerker") ?? "");

@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useDay } from "@/components/AppHeader";
-import { ReservationDialog } from "@/components/ReservationDialog";
+import { ReservationDialog, type Prefill } from "@/components/ReservationDialog";
+import { DayNote } from "@/components/DayNote";
+import { Waitlist } from "@/components/Waitlist";
 import { StatusButton } from "@/components/StatusButton";
 import { guestName, useDayReservations, useSetup } from "@/lib/data";
 import { hhmm } from "@/lib/time";
@@ -15,6 +17,7 @@ export default function DayPage() {
   const { location, areas, tables, services, loading: setupLoading } = useSetup();
   const { reservations, loading, reload } = useDayReservations(day);
   const [open, setOpen] = useState<Reservation | "new" | null>(null);
+  const [fromWaitlist, setFromWaitlist] = useState<{ prefill: Prefill; done: () => void } | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [query, setQuery] = useState("");
   const tz = location?.timezone;
@@ -65,7 +68,8 @@ export default function DayPage() {
     );
 
   return (
-    <div>
+    <div className="pb-20">
+      <DayNote day={day} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="Reserveringen" value={stats.res} />
         <Stat label="Gasten" value={stats.guests} />
@@ -157,6 +161,14 @@ export default function DayPage() {
         </div>
       )}
 
+      <Waitlist
+        day={day}
+        onPlace={(prefill, done) => {
+          setFromWaitlist({ prefill, done });
+          setOpen("new");
+        }}
+      />
+
       <button
         onClick={() => setOpen("new")}
         className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-3xl text-white shadow-lg hover:bg-emerald-800"
@@ -170,8 +182,15 @@ export default function DayPage() {
           day={day}
           reservation={open === "new" ? null : open}
           dayReservations={reservations}
-          onClose={() => setOpen(null)}
-          onSaved={reload}
+          prefill={open === "new" ? fromWaitlist?.prefill : undefined}
+          onClose={() => {
+            setOpen(null);
+            setFromWaitlist(null);
+          }}
+          onSaved={() => {
+            reload();
+            if (open === "new") fromWaitlist?.done();
+          }}
         />
       )}
     </div>

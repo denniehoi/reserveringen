@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useDay } from "@/components/AppHeader";
 import { ReservationDialog } from "@/components/ReservationDialog";
 import { friendlyError, guestName, supabase, useDayReservations, useSetup } from "@/lib/data";
@@ -56,14 +56,54 @@ export default function TimelinePage() {
 
   const nowMin = day === today(tz) ? minutesOfDay(new Date().toISOString(), tz) : null;
 
-  async function drop(e: React.DragEvent, tableId: string) {
-    e.preventDefault();
-    const id = e.dataTransfer.getData("text/reservation");
-    const grabOffset = Number(e.dataTransfer.getData("text/offset") || 0);
-    const r = reservations.find((x) => x.id === id);
-    if (!r) return;
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const x = e.clientX - rect.left - grabOffset;
+  // Slepen met muis, vinger of pen (werkt ook op iPad en telefoon)
+  const drag = useRef<{ id: string; x: number; y: number; offset: number; moved: boolean } | null>(null);
+
+  function onBarDown(e: React.PointerEvent<HTMLDivElement>, r: Reservation) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    drag.current = { id: r.id, x: e.clientX, y: e.clientY, offset: e.clientX - rect.left, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function onBarMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    d.moved = true;
+    e.currentTarget.style.transform = `translate(${dx}px, ${dy}px)`;
+    e.currentTarget.style.zIndex = "40";
+    e.currentTarget.style.opacity = "0.85";
+  }
+
+  function onBarUp(e: React.PointerEvent<HTMLDivElement>, r: Reservation) {
+    const d = drag.current;
+    drag.current = null;
+    const el = e.currentTarget;
+    el.style.transform = "";
+    el.style.zIndex = "";
+    el.style.opacity = "";
+    if (!d) return;
+    if (!d.moved) return setOpen({ res: r });
+    el.style.visibility = "hidden";
+    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    el.style.visibility = "";
+    const row = under?.closest<HTMLElement>("[data-table-id]");
+    if (row) moveTo(r, row.dataset.tableId!, row.getBoundingClientRect().left, e.clientX, d.offset);
+  }
+
+  function onBarCancel(e: React.PointerEvent<HTMLDivElement>) {
+    drag.current = null;
+    e.currentTarget.style.transform = "";
+    e.currentTarget.style.zIndex = "";
+    e.currentTarget.style.opacity = "";
+  }
+
+  async function moveTo(r: Reservation, tableId: string, rowLeft: number, clientX: number, grabOffset: number) {
+    const x = clientX - rowLeft - grabOffset;
     const min = Math.round((startMin + x / PX_PER_MIN) / 15) * 15;
     const newStart = localToDate(day, toHHMM(min), tz);
     const sameTime = newStart.getTime() === new Date(r.starts_at).getTime();
@@ -96,16 +136,12 @@ export default function TimelinePage() {
     const done = r.status === "vertrokken";
     return (
       <div
-        draggable
-        onDragStart={(e) => {
-          e.dataTransfer.setData("text/reservation", r.id);
-          e.dataTransfer.setData("text/offset", String(e.clientX - e.currentTarget.getBoundingClientRect().left));
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen({ res: r });
-        }}
-        className={`absolute top-1 flex h-8 cursor-grab items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs text-white shadow-sm ${
+        onPointerDown={(e) => onBarDown(e, r)}
+        onPointerMove={onBarMove}
+        onPointerUp={(e) => onBarUp(e, r)}
+        onPointerCancel={onBarCancel}
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute top-1 flex h-8 cursor-grab touch-none select-none items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs text-white shadow-sm ${
           done ? "opacity-40" : ""
         } ${seated ? "ring-2 ring-emerald-300" : ""}`}
         style={{ left: (s - startMin) * PX_PER_MIN, width: Math.max(dur * PX_PER_MIN - 2, 24), backgroundColor: color }}
@@ -169,9 +205,8 @@ export default function TimelinePage() {
                       style={{
                         backgroundImage: `repeating-linear-gradient(to right, #f5f5f4 0, #f5f5f4 1px, transparent 1px, transparent ${15 * PX_PER_MIN}px)`,
                       }}
+                      data-table-id={t.id}
                       onClick={(e) => clickRow(e, t.id)}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => drop(e, t.id)}
                     >
                       {(byTable.get(t.id) ?? []).map((r) => (
                         <Bar key={r.id} r={r} />

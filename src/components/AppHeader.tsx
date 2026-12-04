@@ -20,6 +20,9 @@ export function AppHeader() {
   const nav = [
     { href: "/dag", label: "Dagoverzicht" },
     { href: "/tijdlijn", label: "Tijdlijn" },
+    { href: "/plattegrond", label: "Plattegrond" },
+    { href: "/gasten", label: "Gasten" },
+    { href: "/rapport", label: "Rapportage" },
   ];
 
   async function logout() {
@@ -80,6 +83,16 @@ export function AppHeader() {
             onChange={(e) => e.target.value && go(e.target.value)}
             className="ml-1 rounded-md border border-stone-200 px-2 py-1 text-sm"
           />
+          {location && (
+            <a
+              href={`/boek/${location.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-2 rounded-md px-2 py-1 text-sm text-emerald-800 hover:bg-emerald-50"
+            >
+              Boekingspagina
+            </a>
+          )}
           <button onClick={logout} className="ml-2 rounded-md px-2 py-1 text-sm text-stone-500 hover:bg-stone-100">
             Uitloggen
           </button>
