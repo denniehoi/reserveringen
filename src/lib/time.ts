@@ -71,7 +71,9 @@ export function formatDayLong(day: string): string {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, d)));
+  })
+    .format(new Date(Date.UTC(y, m - 1, d)))
+    .replace(/^./, (c) => c.toUpperCase());
 }
 
 /** ISO-weekdag (1 = maandag ... 7 = zondag) van een YYYY-MM-DD. */

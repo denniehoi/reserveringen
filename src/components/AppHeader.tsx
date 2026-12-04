@@ -70,7 +70,7 @@ export function AppHeader() {
           <button onClick={() => go(today())} className="rounded-md px-2 py-1 text-sm hover:bg-stone-100">
             Vandaag
           </button>
-          <span className="min-w-48 text-center text-sm font-medium capitalize">{formatDayLong(day)}</span>
+          <span className="min-w-48 text-center text-sm font-medium">{formatDayLong(day)}</span>
           <button onClick={() => go(addDays(day, 1))} className="rounded-md px-2 py-1 hover:bg-stone-100" aria-label="Volgende dag">
             ›
           </button>

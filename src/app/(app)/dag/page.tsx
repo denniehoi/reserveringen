@@ -20,6 +20,7 @@ export default function DayPage() {
   const tz = location?.timezone;
 
   const tableName = useMemo(() => new Map(tables.map((t) => [t.id, t.name])), [tables]);
+  const tableSort = useMemo(() => new Map(tables.map((t, i) => [t.id, i])), [tables]);
   const serviceById = useMemo(() => new Map(services.map((s) => [s.id, s])), [services]);
   // Zalen zonder tafels (bijv. catering) hebben geen tafel nodig
   const areasWithTables = useMemo(() => new Set(tables.map((t) => t.area_id)), [tables]);
@@ -104,7 +105,9 @@ export default function DayPage() {
               </div>
               {list.map((r) => {
                 const svc = r.service_id ? serviceById.get(r.service_id) : undefined;
-                const tbl = r.reservation_tables.map((t) => tableName.get(t.table_id)).filter(Boolean).join(" + ");
+                const tbl = [...r.reservation_tables]
+                  .sort((a, b) => (tableSort.get(a.table_id) ?? 0) - (tableSort.get(b.table_id) ?? 0))
+                  .map((t) => tableName.get(t.table_id)).filter(Boolean).join(" + ");
                 return (
                   <div
                     key={r.id}
