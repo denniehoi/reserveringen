@@ -12,7 +12,7 @@ const INACTIVE = ["geannuleerd", "no_show"];
 
 export default function DayPage() {
   const day = useDay();
-  const { location, tables, services, loading: setupLoading } = useSetup();
+  const { location, areas, tables, services, loading: setupLoading } = useSetup();
   const { reservations, loading, reload } = useDayReservations(day);
   const [open, setOpen] = useState<Reservation | "new" | null>(null);
   const [showInactive, setShowInactive] = useState(false);
@@ -21,13 +21,17 @@ export default function DayPage() {
 
   const tableName = useMemo(() => new Map(tables.map((t) => [t.id, t.name])), [tables]);
   const serviceById = useMemo(() => new Map(services.map((s) => [s.id, s])), [services]);
+  // Zalen zonder tafels (bijv. catering) hebben geen tafel nodig
+  const areasWithTables = useMemo(() => new Set(tables.map((t) => t.area_id)), [tables]);
+  const areaName = useMemo(() => new Map(areas.map((a) => [a.id, a.name])), [areas]);
+  const needsTable = (r: Reservation) => (!r.area_id || areasWithTables.has(r.area_id)) && r.reservation_tables.length === 0;
 
   const active = reservations.filter((r) => !INACTIVE.includes(r.status));
   const stats = {
     res: active.length,
     guests: active.reduce((n, r) => n + r.party_size, 0),
     seated: active.filter((r) => r.status === "aan_tafel").reduce((n, r) => n + r.party_size, 0),
-    noTable: active.filter((r) => r.reservation_tables.length === 0).length,
+    noTable: active.filter(needsTable).length,
     cancelled: reservations.filter((r) => INACTIVE.includes(r.status)).length,
   };
 
@@ -138,8 +142,8 @@ export default function DayPage() {
                         </div>
                       )}
                     </div>
-                    <div className={`w-20 text-right text-sm ${tbl ? "font-medium" : "text-red-600"}`}>
-                      {tbl || "geen tafel"}
+                    <div className={`w-20 text-right text-sm ${tbl ? "font-medium" : needsTable(r) ? "text-red-600" : "text-stone-500"}`}>
+                      {tbl || (needsTable(r) ? "geen tafel" : areaName.get(r.area_id ?? ""))}
                     </div>
                     <StatusButton reservation={r} onChanged={reload} />
                   </div>

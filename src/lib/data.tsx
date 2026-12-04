@@ -137,6 +137,7 @@ export function useDayReservations(day: string) {
       .from("reservations")
       .select(RES_SELECT)
       .eq("location_id", location.id)
+      .is("deleted_at", null)
       .gte("starts_at", from)
       .lt("starts_at", to)
       .order("starts_at");

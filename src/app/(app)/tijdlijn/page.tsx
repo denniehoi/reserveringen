@@ -47,8 +47,10 @@ export default function TimelinePage() {
   const visible = reservations.filter((r) => !["geannuleerd", "no_show"].includes(r.status));
   const byTable = new Map<string, Reservation[]>();
   const unassigned: Reservation[] = [];
+  const areasWithTables = new Set(tables.map((t) => t.area_id));
+  const noTableAreas = areas.filter((a) => !areasWithTables.has(a.id));
   for (const r of visible) {
-    if (!r.reservation_tables.length) unassigned.push(r);
+    if (!r.reservation_tables.length && (!r.area_id || areasWithTables.has(r.area_id))) unassigned.push(r);
     for (const t of r.reservation_tables) byTable.set(t.table_id, [...(byTable.get(t.table_id) ?? []), r]);
   }
 
@@ -174,6 +176,24 @@ export default function TimelinePage() {
                       {(byTable.get(t.id) ?? []).map((r) => (
                         <Bar key={r.id} r={r} />
                       ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+
+          {noTableAreas.map((area) => {
+            const list = visible.filter((r) => r.area_id === area.id);
+            if (!list.length) return null;
+            return (
+              <div key={area.id}>
+                <div className="sticky left-0 bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-700">{area.name} (zonder tafels)</div>
+                {list.map((r) => (
+                  <div key={r.id} className="relative flex border-t border-stone-100" style={{ height: ROW_H }}>
+                    <div style={{ width: LABEL_W }} className="shrink-0" />
+                    <div className="relative flex-1">
+                      <Bar r={r} />
                     </div>
                   </div>
                 ))}
