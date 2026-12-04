@@ -1,0 +1,206 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useDay } from "@/components/AppHeader";
+import { ReservationDialog } from "@/components/ReservationDialog";
+import { friendlyError, guestName, supabase, useDayReservations, useSetup } from "@/lib/data";
+import { isoWeekday, localToDate, minutesOfDay, today } from "@/lib/time";
+import type { Reservation } from "@/lib/types";
+
+const PX_PER_MIN = 2; // 15 minuten = 30 px
+const ROW_H = 40;
+const LABEL_W = 72;
+
+function toHHMM(min: number) {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+export default function TimelinePage() {
+  const day = useDay();
+  const { location, areas, tables, services, openingHours, employee } = useSetup();
+  const { reservations, reload } = useDayReservations(day);
+  const [open, setOpen] = useState<
+    { res?: Reservation; time?: string; tableId?: string } | null
+  >(null);
+  const [error, setError] = useState<string | null>(null);
+  const tz = location?.timezone;
+
+  const svc = useMemo(() => new Map(services.map((s) => [s.id, s])), [services]);
+
+  // Venster: een uur voor opening tot drie uur na laatste aanvangstijd
+  const [startMin, endMin] = useMemo(() => {
+    const oh = openingHours.filter((o) => o.weekday === isoWeekday(day));
+    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    let s = oh.length ? Math.min(...oh.map((o) => toMin(o.opens))) - 60 : 8 * 60;
+    let e = oh.length ? Math.max(...oh.map((o) => toMin(o.closes))) + 180 : 23 * 60;
+    for (const r of reservations) {
+      s = Math.min(s, minutesOfDay(r.starts_at, tz) - 30);
+      e = Math.max(e, minutesOfDay(r.ends_at, tz) + 30);
+    }
+    return [Math.max(0, Math.floor(s / 60) * 60), Math.min(24 * 60, Math.ceil(e / 60) * 60)];
+  }, [openingHours, day, reservations, tz]);
+
+  const width = (endMin - startMin) * PX_PER_MIN;
+  const hours = [];
+  for (let m = startMin; m < endMin; m += 60) hours.push(m);
+
+  const visible = reservations.filter((r) => !["geannuleerd", "no_show"].includes(r.status));
+  const byTable = new Map<string, Reservation[]>();
+  const unassigned: Reservation[] = [];
+  for (const r of visible) {
+    if (!r.reservation_tables.length) unassigned.push(r);
+    for (const t of r.reservation_tables) byTable.set(t.table_id, [...(byTable.get(t.table_id) ?? []), r]);
+  }
+
+  const nowMin = day === today(tz) ? minutesOfDay(new Date().toISOString(), tz) : null;
+
+  async function drop(e: React.DragEvent, tableId: string) {
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/reservation");
+    const grabOffset = Number(e.dataTransfer.getData("text/offset") || 0);
+    const r = reservations.find((x) => x.id === id);
+    if (!r) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = e.clientX - rect.left - grabOffset;
+    const min = Math.round((startMin + x / PX_PER_MIN) / 15) * 15;
+    const newStart = localToDate(day, toHHMM(min), tz);
+    const sameTime = newStart.getTime() === new Date(r.starts_at).getTime();
+    const current = r.reservation_tables.map((t) => t.table_id);
+    const tablesArg = current.includes(tableId) && current.length === 1 ? null : [tableId];
+    if (sameTime && !tablesArg) return;
+    setError(null);
+    const { error: err } = await supabase.rpc("move_reservation", {
+      p_res: r.id,
+      p_tables: tablesArg,
+      p_starts: sameTime ? null : newStart.toISOString(),
+      p_employee: employee || null,
+    });
+    if (err) setError(friendlyError(err.message));
+    reload();
+  }
+
+  function clickRow(e: React.MouseEvent, tableId: string) {
+    if (e.target !== e.currentTarget) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const min = Math.floor((startMin + (e.clientX - rect.left) / PX_PER_MIN) / 15) * 15;
+    setOpen({ time: toHHMM(min), tableId });
+  }
+
+  function Bar({ r }: { r: Reservation }) {
+    const s = minutesOfDay(r.starts_at, tz);
+    const dur = (new Date(r.ends_at).getTime() - new Date(r.starts_at).getTime()) / 60000;
+    const color = (r.service_id && svc.get(r.service_id)?.color) || "#2f6f5e";
+    const seated = r.status === "aan_tafel";
+    const done = r.status === "vertrokken";
+    return (
+      <div
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData("text/reservation", r.id);
+          e.dataTransfer.setData("text/offset", String(e.clientX - e.currentTarget.getBoundingClientRect().left));
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen({ res: r });
+        }}
+        className={`absolute top-1 flex h-8 cursor-grab items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs text-white shadow-sm ${
+          done ? "opacity-40" : ""
+        } ${seated ? "ring-2 ring-emerald-300" : ""}`}
+        style={{ left: (s - startMin) * PX_PER_MIN, width: Math.max(dur * PX_PER_MIN - 2, 24), backgroundColor: color }}
+        title={`${guestName(r)} · ${r.party_size} p.`}
+      >
+        <span className="rounded bg-white/25 px-1 font-semibold">{r.party_size}</span>
+        <span className="truncate font-medium">{guestName(r)}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      <p className="mb-2 text-sm text-stone-500">
+        Klik op een lege plek voor een nieuwe reservering. Sleep een balk naar een andere tafel of tijd om te verplaatsen.
+      </p>
+      <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-stone-200">
+        <div style={{ width: width + LABEL_W }} className="relative">
+          {/* tijdas */}
+          <div className="sticky top-0 z-20 flex border-b border-stone-200 bg-white">
+            <div style={{ width: LABEL_W }} className="shrink-0" />
+            {hours.map((m) => (
+              <div key={m} style={{ width: 60 * PX_PER_MIN }} className="border-l border-stone-200 px-1 py-1 text-xs text-stone-500">
+                {toHHMM(m)}
+              </div>
+            ))}
+          </div>
+
+          {unassigned.length > 0 && (
+            <div className="border-b border-red-200 bg-red-50/50">
+              <div className="px-2 py-1 text-xs font-semibold text-red-700">Zonder tafel, sleep naar een tafel</div>
+              {unassigned.map((r) => (
+                <div key={r.id} className="relative flex" style={{ height: ROW_H }}>
+                  <div style={{ width: LABEL_W }} className="shrink-0" />
+                  <div className="relative flex-1">
+                    <Bar r={r} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {areas.map((area) => {
+            const list = tables.filter((t) => t.area_id === area.id);
+            if (!list.length) return null;
+            return (
+              <div key={area.id}>
+                <div className="sticky left-0 bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-700">{area.name}</div>
+                {list.map((t) => (
+                  <div key={t.id} className="flex border-t border-stone-100" style={{ height: ROW_H }}>
+                    <div
+                      style={{ width: LABEL_W }}
+                      className="sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-stone-200 bg-white px-2 text-sm"
+                    >
+                      <span className="font-semibold">{t.name}</span>
+                      <span className="text-xs text-stone-400">{t.seats_max}p</span>
+                    </div>
+                    <div
+                      className="relative flex-1"
+                      style={{
+                        backgroundImage: `repeating-linear-gradient(to right, #f5f5f4 0, #f5f5f4 1px, transparent 1px, transparent ${15 * PX_PER_MIN}px)`,
+                      }}
+                      onClick={(e) => clickRow(e, t.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => drop(e, t.id)}
+                    >
+                      {(byTable.get(t.id) ?? []).map((r) => (
+                        <Bar key={r.id} r={r} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+
+          {nowMin !== null && nowMin >= startMin && nowMin <= endMin && (
+            <div
+              className="pointer-events-none absolute bottom-0 top-0 z-30 w-0.5 bg-red-500"
+              style={{ left: LABEL_W + (nowMin - startMin) * PX_PER_MIN }}
+            />
+          )}
+        </div>
+      </div>
+
+      {open && (
+        <ReservationDialog
+          day={day}
+          reservation={open.res ?? null}
+          initialTime={open.time}
+          initialTableId={open.tableId}
+          dayReservations={reservations}
+          onClose={() => setOpen(null)}
+          onSaved={reload}
+        />
+      )}
+    </div>
+  );
+}
