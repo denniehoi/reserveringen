@@ -22,3 +22,8 @@ npm run dev
 
 Migraties staan in `supabase/migrations`. Medewerkers krijgen toegang via `location_staff`; een e-mailadres in `staff_invites`
 krijgt bij het aanmaken van een account automatisch toegang tot die zaak.
+
+## Hosting
+
+Gehost op Vercel (project `reserveringen`). Elke push naar `main` wordt automatisch online gezet.
+De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts`; extra instellingen in Vercel zijn niet nodig.
