@@ -27,3 +27,20 @@ krijgt bij het aanmaken van een account automatisch toegang tot die zaak.
 
 Gehost op Vercel (project `reserveringen`). Elke push naar `main` wordt automatisch online gezet.
 De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts`; extra instellingen in Vercel zijn niet nodig.
+
+## Voor gasten
+
+- Boekingspagina: `/boek/<slug>` (voor Ons Genoegen: `/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
+- Elke reservering heeft een eigen link (`/reservering/<code>`) om te bekijken of te annuleren.
+
+## E-mails
+
+Bevestiging, annulering en herinnering (de dag ervoor, vanaf `reminder_send_time`) worden vanuit de database verstuurd via Resend.
+Ze gaan pas de deur uit als:
+
+1. de Resend API-sleutel in Supabase Vault staat onder de naam `resend_api_key`;
+2. bij de zaak `mail_from` is ingevuld met een afzender op een domein dat in Resend is geverifieerd;
+3. bij de zaak `mail_enabled` op `true` staat.
+
+Zolang de zaak nog op het oude systeem draait, laat `mail_enabled` uit: anders krijgen gasten dubbele mails.
+Alle berichten (ook niet-verzonden) staan in `message_log`. Teksten staan in `message_templates`.

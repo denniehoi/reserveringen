@@ -10,9 +10,9 @@ import type { DiningTable, Reservation } from "@/lib/types";
 const W = 1200; // breedte van de plattegrond in eigen eenheden
 
 function size(t: DiningTable) {
-  if (t.seats_max >= 6) return { w: 110, h: 80 };
-  if (t.seats_max >= 4) return { w: 84, h: 84 };
-  return { w: 64, h: 64 };
+  if (t.seats_max >= 6) return { w: 120, h: 90 };
+  if (t.seats_max >= 4) return { w: 96, h: 90 };
+  return { w: 84, h: 80 };
 }
 
 function toHHMM(min: number) {

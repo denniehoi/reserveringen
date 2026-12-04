@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase, useSetup } from "@/lib/data";
-import { addDays, dayRange, hhmm, isoWeekday, today } from "@/lib/time";
+import { addDays, dayRange, formatDayLong, hhmm, isoWeekday, today } from "@/lib/time";
 import { SOURCE_LABEL, type Source, type Status } from "@/lib/types";
 
 interface Row {
@@ -141,7 +141,7 @@ export default function ReportPage() {
           </div>
           {stats.busiest && (
             <p className="mb-4 text-sm text-stone-600">
-              Drukste dag: <strong>{stats.busiest[0]}</strong> met {stats.busiest[1].g} gasten.
+              Drukste dag: <strong>{formatDayLong(stats.busiest[0])}</strong> met {stats.busiest[1].g} gasten.
             </p>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
