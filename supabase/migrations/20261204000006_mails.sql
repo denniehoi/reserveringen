@@ -22,7 +22,7 @@ cross join (values
 on conflict (location_id, kind, channel, language) do nothing;
 
 -- Dagnaam in het Nederlands, los van de taalinstelling van de database
-create or replace function private.dutch_weekday(d date) returns text language sql immutable as $$
+create or replace function private.dutch_weekday(d date) returns text language sql immutable set search_path = pg_catalog as $$
   select (array['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'])[extract(isodow from d)::int];
 $$;
 
