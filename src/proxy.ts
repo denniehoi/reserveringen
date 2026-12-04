@@ -3,7 +3,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Ververst de inlogsessie en stuurt niet-ingelogde medewerkers naar /login.
+const PUBLIC_PATHS = ["/boek", "/reservering"];
+
 export async function proxy(request: NextRequest) {
+  // Pagina's voor gasten: geen inlog nodig
+  if (PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p))) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
