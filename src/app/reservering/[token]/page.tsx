@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useEmbedEscape } from "@/lib/public/embed";
 import { longDate } from "@/lib/public/format";
 
 interface Info {
@@ -24,11 +25,19 @@ const supabase = createClient();
 
 export default function ManageReservation() {
   const { token } = useParams<{ token: string }>();
-  const isNew = useSearchParams().get("nieuw") === "1";
+  const params = useSearchParams();
+  const isNew = params.get("nieuw") === "1";
+  const embed = params.get("embed") === "1";
+  useEmbedEscape(embed);
   const [info, setInfo] = useState<Info | null | undefined>(undefined);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // In de pop-up: laat de website weten dat er net geboekt is
+  useEffect(() => {
+    if (embed && isNew && window.parent !== window) window.parent.postMessage({ type: "tafelwerk:geboekt" }, "*");
+  }, [embed, isNew]);
 
   useEffect(() => {
     supabase.rpc("public_reservation", { p_token: token }).then(({ data }) => setInfo((data as Info | null) ?? null));
@@ -80,7 +89,7 @@ export default function ManageReservation() {
         <p className="mt-4 text-sm text-stone-600">Wil je iets wijzigen? Bel ons op {info.phone}.</p>
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-      <a href={`/boek/${info.slug}`} className="mt-6 block text-center text-sm text-emerald-800 hover:underline">
+      <a href={`/boek/${info.slug}${embed ? "?embed=1" : ""}`} className="mt-6 block text-center text-sm text-emerald-800 hover:underline">
         Nieuwe reservering maken
       </a>
     </Wrap>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useEmbedEscape } from "@/lib/public/embed";
 import { isoWeekdayOf, longDate, plusDays } from "@/lib/public/format";
 
 interface PublicService {
@@ -32,6 +33,9 @@ const supabase = createClient();
 export default function BookingPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
+  // In de pop-up op de eigen website (widget.js) draait deze pagina in een iframe met ?embed=1
+  const embed = useSearchParams().get("embed") === "1";
+  useEmbedEscape(embed);
   const [loc, setLoc] = useState<PublicLocation | null | undefined>(undefined);
   const [party, setParty] = useState(2);
   const [day, setDay] = useState("");
@@ -108,16 +112,16 @@ export default function BookingPage() {
       return setError(err.message);
     }
     const token = (data as { token: string }).token;
-    router.push(`/reservering/${token}?nieuw=1`);
+    router.push(`/reservering/${token}?nieuw=1${embed ? "&embed=1" : ""}`);
   }
 
-  if (loc === undefined) return <Shell>Even laden...</Shell>;
-  if (loc === null) return <Shell>Deze zaak is niet gevonden.</Shell>;
+  if (loc === undefined) return <Shell embed={embed}>Even laden...</Shell>;
+  if (loc === null) return <Shell embed={embed}>Deze zaak is niet gevonden.</Shell>;
 
   const parties = Array.from({ length: loc.max_party - loc.min_party + 1 }, (_, i) => loc.min_party + i);
 
   return (
-    <Shell title={loc.name} subtitle="Reserveer een tafel">
+    <Shell title={loc.name} subtitle="Reserveer een tafel" embed={embed}>
       <Step n={1} label="Met hoeveel personen kom je?">
         <div className="flex flex-wrap gap-2">
           {parties.map((p) => (
@@ -223,11 +227,11 @@ export default function BookingPage() {
   );
 }
 
-function Shell({ title, subtitle, children }: { title?: string; subtitle?: string; children: React.ReactNode }) {
+function Shell({ title, subtitle, embed, children }: { title?: string; subtitle?: string; embed?: boolean; children: React.ReactNode }) {
   return (
-    <main className="mx-auto max-w-xl px-4 py-8">
+    <main className={embed ? "px-5 py-5" : "mx-auto max-w-xl px-4 py-8"}>
       {title && (
-        <header className="mb-6">
+        <header className={embed ? "mb-5" : "mb-6"}>
           <h1 className="text-2xl font-semibold tracking-tight text-emerald-900">{title}</h1>
           {subtitle && <p className="text-stone-500">{subtitle}</p>}
         </header>

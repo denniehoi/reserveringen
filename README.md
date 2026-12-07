@@ -33,6 +33,21 @@ De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts
 - Boekingspagina: `/boek/<slug>` (voor Ons Genoegen: `/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
 - Elke reservering heeft een eigen link (`/reservering/<code>`) om te bekijken of te annuleren.
 
+### Reserveer-pop-up op de eigen website
+
+Net als de Guestplan-pop-up: een venster dat van rechts inschuift, met de boekingspagina erin.
+Eén regel vlak voor `</body>` van de website:
+
+```html
+<script src="https://<tafelwerk-adres>/widget.js" data-zaak="ons-genoegen" defer></script>
+```
+
+- Elke knop of link met `data-reserveren` of `href="#reserveren"` opent het venster. Vanuit code: `Tafelwerk.open()`.
+- Rechtsonder komt een zwevende knop. Instellen met `data-tekst`, `data-kleur` (standaard `#b98c49`) of uitzetten met `data-knop="nee"`.
+- Een link naar `…/pagina#reserveren` opent de pagina met het venster al open.
+- Na een boeking volgt een `tafelwerk:geboekt`-event op `window`.
+- Voorbeeld en test: `/widget-voorbeeld.html`.
+
 ## E-mails
 
 Bevestiging, annulering en herinnering (de dag ervoor, vanaf `reminder_send_time`) worden vanuit de database verstuurd via Resend.
