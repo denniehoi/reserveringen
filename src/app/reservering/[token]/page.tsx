@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { longDate } from "@/lib/public/format";
+import { BASE_PATH } from "@/lib/supabase/config";
 
 interface Info {
   location: string;
@@ -80,7 +81,7 @@ export default function ManageReservation() {
         <p className="mt-4 text-sm text-stone-600">Wil je iets wijzigen? Bel ons op {info.phone}.</p>
       )}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-      <a href={`/boek/${info.slug}`} className="mt-6 block text-center text-sm text-emerald-800 hover:underline">
+      <a href={`${BASE_PATH}/boek/${info.slug}`} className="mt-6 block text-center text-sm text-emerald-800 hover:underline">
         Nieuwe reservering maken
       </a>
     </Wrap>

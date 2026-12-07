@@ -20,8 +20,21 @@ npm run dev
 
 ## Database
 
-Migraties staan in `supabase/migrations`. Medewerkers krijgen toegang via `location_staff`; een e-mailadres in `staff_invites`
+De oude migraties staan in `supabase/migrations` (geschiedenis); de huidige database staat in KassaOG. Medewerkers krijgen toegang via `location_staff`; een e-mailadres in `staff_invites`
 krijgt bij het aanmaken van een account automatisch toegang tot die zaak.
+
+## Samen met de kassa (sinds 7 december 2026)
+
+- **Eén adres:** het reserveringssysteem staat op `kassaog.netlify.app/reserveringen` en als tabblad in het kassabeheer
+  (`kassaog.netlify.app/beheer`). Netlify stuurt `/reserveringen/*` door naar deze app op Vercel (Next.js `basePath`).
+- **Eén database:** de tabellen staan in het Supabase-project **Kassa** (`xvwkvwecezbokbmstpjk`), schema `public`, naast de
+  kassa (schema `kassa`). Het oude project `reserveringen` wordt niet meer gebruikt.
+  **Databasewijzigingen horen nu in de repo KassaOG** (`supabase/migrations/`), niet meer in `supabase/migrations` hier.
+- **Eén login:** inloggen gebeurt in het kassabeheer; deze app deelt die sessie (zelfde adres, opslagsleutel `kassa-beheer-sessie`).
+- **Rollen:** eigenaar en leidinggevende (uit de kassa) en medewerker (alleen reserveringen). Toegang geven gaat in het kassabeheer.
+- **Schakelaar per zaak** (`kassa.zaken.reserveringen_aan`, alleen de eigenaar): uit = gasten kunnen niet online boeken,
+  er gaan geen mails uit en de kassa-app toont geen reserveringen. Medewerkers kunnen wel alles voorbereiden.
+- **Tafels:** `dining_tables.kassa_tafel_id` koppelt een reserveringstafel aan een kassatafel.
 
 ## Hosting
 
@@ -30,8 +43,8 @@ De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts
 
 ## Voor gasten
 
-- Boekingspagina: `/boek/<slug>` (voor Ons Genoegen: `/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
-- Elke reservering heeft een eigen link (`/reservering/<code>`) om te bekijken of te annuleren.
+- Boekingspagina: `/reserveringen/boek/<slug>` (voor Ons Genoegen: `kassaog.netlify.app/reserveringen/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
+- Elke reservering heeft een eigen link (`/reserveringen/reservering/<code>`) om te bekijken of te annuleren.
 
 ## E-mails
 
