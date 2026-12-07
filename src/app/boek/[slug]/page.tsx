@@ -24,6 +24,7 @@ interface PublicLocation {
   max_party: number;
   max_days_ahead: number;
   today: string;
+  open: boolean;
   services: PublicService[];
 }
 
@@ -113,6 +114,13 @@ export default function BookingPage() {
 
   if (loc === undefined) return <Shell>Even laden...</Shell>;
   if (loc === null) return <Shell>Deze zaak is niet gevonden.</Shell>;
+  if (loc.open === false)
+    return (
+      <Shell title={loc.name} subtitle="Reserveer een tafel">
+        <p>Online reserveren is nog niet geopend.</p>
+        {loc.phone && <p className="mt-2">Bel ons gerust op {loc.phone}, dan reserveren we een tafel voor je.</p>}
+      </Shell>
+    );
 
   const parties = Array.from({ length: loc.max_party - loc.min_party + 1 }, (_, i) => loc.min_party + i);
 

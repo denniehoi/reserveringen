@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, useSetup } from "@/lib/data";
 import { formatDayLong, hhmm } from "@/lib/time";
+import { BASE_PATH } from "@/lib/supabase/config";
 import { STATUS_LABEL, type Status } from "@/lib/types";
 
 interface GuestRow {
@@ -174,7 +175,7 @@ function GuestDetail({ guest, tz, onSaved }: { guest: GuestRow; tz?: string; onS
           const day = r.starts_at && tz ? new Date(r.starts_at).toLocaleDateString("sv-SE", { timeZone: tz }) : "";
           return (
             <li key={r.id} className="flex justify-between py-1.5">
-              <a href={`/dag?d=${day}`} className="hover:underline">
+              <a href={`${BASE_PATH}/dag?d=${day}`} className="hover:underline">
                 {formatDayLong(day)} {hhmm(r.starts_at, tz)}
               </a>
               <span className="text-stone-500">
