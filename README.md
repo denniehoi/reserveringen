@@ -31,6 +31,9 @@ De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts
 ## Voor gasten
 
 - Boekingspagina: `/boek/<slug>` (voor Ons Genoegen: `/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
+- Zit een dag vol, dan biedt de boekingspagina meteen de buurzaak aan (tabel `location_neighbors`).
+  Draait de buur ook op dit systeem (`neighbor_id`), dan ziet de gast daar de vrije tijden en gaat met dag, aantal personen en tijd
+  al ingevuld naar `/boek/<slug-van-de-buur>`. Draait de buur nog op een ander systeem, vul dan `name` en `booking_url` in: de gast krijgt een knop naar die pagina.
 - Elke reservering heeft een eigen link (`/reservering/<code>`) om te bekijken of te annuleren.
 
 ## E-mails
