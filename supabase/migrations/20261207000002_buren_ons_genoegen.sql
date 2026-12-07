@@ -1,5 +1,5 @@
 -- Buur van Ons Genoegen: Cheers! Voorhout (draait nog op Guestplan, reserveren via de pop-up op hun site).
--- NOG NIET TOEPASSEN: pas uitvoeren als Ons Genoegen live gaat op dit systeem.
+-- Toegepast op 2026-12-07 om te kunnen testen (alleen zichtbaar in de testversie van PR 1).
 insert into location_neighbors(location_id, name, booking_url, note)
 select id, 'Cheers! Voorhout', 'https://www.cheersvoorhout.nl/', 'Direct naast ons'
   from locations where slug = 'ons-genoegen'
