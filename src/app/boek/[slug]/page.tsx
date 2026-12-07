@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { isoWeekdayOf, longDate, plusDays } from "@/lib/public/format";
 
@@ -29,9 +29,27 @@ interface PublicLocation {
 
 const supabase = createClient();
 
+interface Neighbor {
+  name: string;
+  slug: string | null;
+  address: string | null;
+  note: string | null;
+  booking_url: string | null;
+  slots: string[] | null;
+}
+
 export default function BookingPage() {
+  return (
+    <Suspense fallback={<Shell>Even laden...</Shell>}>
+      <Booking />
+    </Suspense>
+  );
+}
+
+function Booking() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
+  const params = useSearchParams();
   const [loc, setLoc] = useState<PublicLocation | null | undefined>(undefined);
   const [party, setParty] = useState(2);
   const [day, setDay] = useState("");
@@ -46,8 +64,17 @@ export default function BookingPage() {
     supabase.rpc("public_location", { p_slug: slug }).then(({ data }) => {
       const l = (data as PublicLocation | null) ?? null;
       setLoc(l);
-      if (l) setDay(l.today);
+      if (!l) return;
+      // Doorverwezen vanaf de buren: dag en aantal personen alvast invullen
+      const d = params.get("dag");
+      const max = plusDays(l.today, l.max_days_ahead);
+      setDay(d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= l.today && d <= max ? d : l.today);
+      const p = Number(params.get("personen"));
+      if (Number.isInteger(p) && p >= l.min_party && p <= l.max_party) setParty(p);
+      const t = params.get("tijd");
+      if (t && /^\d{2}:\d{2}$/.test(t)) setTime(t);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   const services = useMemo(() => {
@@ -174,6 +201,7 @@ export default function BookingPage() {
                 Op deze dag is helaas geen plek meer voor {party} personen. Probeer een andere dag
                 {loc.phone ? ` of bel ons op ${loc.phone}` : ""}.
               </p>
+              <NeighborOffer slug={slug} day={day} party={party} />
               <WaitlistForm slug={slug} day={day} party={party} serviceId={chosenService || null} />
             </>
           )}
@@ -326,5 +354,61 @@ function WaitlistForm({ slug, day, party, serviceId }: { slug: string; day: stri
       <button className="rounded-lg bg-emerald-700 py-2 text-sm font-medium text-white hover:bg-emerald-800 sm:col-span-2">Op de wachtlijst</button>
       {error && <p className="text-sm text-red-700 sm:col-span-2">{error}</p>}
     </form>
+  );
+}
+
+function NeighborOffer({ slug, day, party }: { slug: string; day: string; party: number }) {
+  const key = `${slug}|${day}|${party}`;
+  const [result, setResult] = useState<{ key: string; list: Neighbor[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.rpc("public_neighbors", { p_slug: slug, p_day: day, p_party: party }).then(({ data }) => {
+      if (!cancelled) setResult({ key, list: (data ?? []) as Neighbor[] });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, slug, day, party]);
+
+  const list = result?.key === key ? result.list : [];
+  if (list.length === 0) return null;
+
+  const link = (n: Neighbor, time?: string) => {
+    if (!n.slug) return n.booking_url ?? "#";
+    const q = new URLSearchParams({ dag: day, personen: String(party) });
+    if (time) q.set("tijd", time);
+    return `/boek/${n.slug}?${q}`;
+  };
+
+  return (
+    <div className="mt-3 space-y-3">
+      {list.map((n) => (
+        <div key={n.name} className="rounded-xl bg-amber-50 p-4 text-sm ring-1 ring-amber-200">
+          <p className="font-medium text-stone-800">
+            {n.slots ? `Bij onze buren ${n.name} is nog plek!` : `Probeer het bij onze buren ${n.name}`}
+          </p>
+          {(n.note || n.address) && <p className="mt-0.5 text-xs text-stone-600">{n.note || n.address}</p>}
+          {n.slots ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {n.slots.map((t) => (
+                <a key={t} href={link(n, t)} className="min-w-12 rounded-lg border border-stone-300 bg-white px-3 py-2 text-center font-medium hover:border-emerald-600">
+                  {t}
+                </a>
+              ))}
+            </div>
+          ) : (
+            <a
+              href={link(n)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block rounded-lg bg-emerald-700 px-3 py-2 font-medium text-white hover:bg-emerald-800"
+            >
+              Reserveer bij {n.name}
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
