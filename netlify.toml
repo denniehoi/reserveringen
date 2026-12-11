@@ -1,0 +1,17 @@
+# Netlify bouwt en publiceert het reserveringssysteem vanzelf bij elke wijziging op main.
+# Netlify herkent Next.js en zet zelf de Next.js-adapter (OpenNext) aan; die regelt de
+# serverkant (pagina's, proxy.ts, server actions).
+#
+# Deze site heeft een eigen Netlify-adres, maar gasten en medewerkers komen er via de
+# kassa-site: kassaog.horecagroepteylingen.nl/reserveringen (en kassaog.netlify.app/reserveringen).
+# De kassa-site stuurt /reserveringen/* door naar deze site (zie netlify.toml in denniehoi/KassaOG).
+# Dankzij basePath "/reserveringen" in next.config.ts kloppen alle paden.
+#
+# Omgevingsvariabelen zijn niet nodig: zonder NEXT_PUBLIC_SUPABASE_URL/_PUBLISHABLE_KEY
+# gebruikt de app de publieke gegevens van Supabase-project Kassa (src/lib/supabase/config.ts).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

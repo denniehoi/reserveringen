@@ -25,8 +25,8 @@ krijgt bij het aanmaken van een account automatisch toegang tot die zaak.
 
 ## Samen met de kassa (sinds 7 december 2026)
 
-- **Eén adres:** het reserveringssysteem staat op `kassaog.netlify.app/reserveringen` en als tabblad in het kassabeheer
-  (`kassaog.netlify.app/beheer`). Netlify stuurt `/reserveringen/*` door naar deze app op Vercel (Next.js `basePath`).
+- **Eén adres:** het reserveringssysteem staat op `kassaog.horecagroepteylingen.nl/reserveringen` en als tabblad in het
+  kassabeheer (`/beheer`). De kassa-site op Netlify stuurt `/reserveringen/*` door naar deze app (Next.js `basePath`).
 - **Eén database:** de tabellen staan in het Supabase-project **Kassa** (`xvwkvwecezbokbmstpjk`), schema `public`, naast de
   kassa (schema `kassa`). Het oude project `reserveringen` wordt niet meer gebruikt.
   **Databasewijzigingen horen nu in de repo KassaOG** (`supabase/migrations/`), niet meer in `supabase/migrations` hier.
@@ -38,12 +38,13 @@ krijgt bij het aanmaken van een account automatisch toegang tot die zaak.
 
 ## Hosting
 
-Gehost op Vercel (project `reserveringen`). Elke push naar `main` wordt automatisch online gezet.
-De publieke Supabase-gegevens staan als standaard in `src/lib/supabase/config.ts`; extra instellingen in Vercel zijn niet nodig.
+Gehost op Netlify (site `bite-reserveringen`, instellingen in `netlify.toml`; tot december 2026 op Vercel).
+Elke push naar `main` wordt automatisch online gezet. De publieke Supabase-gegevens staan als standaard in
+`src/lib/supabase/config.ts`; extra instellingen in Netlify zijn niet nodig.
 
 ## Voor gasten
 
-- Boekingspagina: `/reserveringen/boek/<slug>` (voor Ons Genoegen: `kassaog.netlify.app/reserveringen/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
+- Boekingspagina: `/reserveringen/boek/<slug>` (voor Ons Genoegen: `kassaog.horecagroepteylingen.nl/reserveringen/boek/ons-genoegen`). Is een dag vol, dan kan de gast zich op de wachtlijst zetten.
 - Elke reservering heeft een eigen link (`/reserveringen/reservering/<code>`) om te bekijken of te annuleren.
 
 ## E-mails
