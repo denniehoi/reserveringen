@@ -6,7 +6,7 @@ export const SUPABASE_URL =
 export const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_SKWvwOGXdzqnbPcWFCyTZA_xZvlG8Tr";
 
-// Het reserveringssysteem draait onder kassaog.netlify.app/reserveringen, naast het kassabeheer.
+// Het reserveringssysteem draait onder kassaog.horecagroepteylingen.nl/reserveringen, naast het kassabeheer.
 export const BASE_PATH = "/reserveringen";
 // Inloggen gebeurt in het kassabeheer; de sessie wordt gedeeld (zelfde adres, zelfde opslag).
 export const LOGIN_URL = "/beheer/";

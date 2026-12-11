@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Draait onder kassaog.netlify.app/reserveringen (Netlify stuurt dat pad door naar Vercel).
+  // Draait onder <kassa-adres>/reserveringen (de kassa-site op Netlify stuurt dat pad door naar deze app, ook op Netlify).
   basePath: "/reserveringen",
   async redirects() {
     // Oude adressen (zonder /reserveringen) blijven werken, bijv. links in eerder verstuurde mails.
